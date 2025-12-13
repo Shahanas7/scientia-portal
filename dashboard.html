@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard - Scientia Portal</title>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/portal.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body onload="initDashboard()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div style="width:44px;height:44px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div>
+          <div style="font-weight:800;color:#fff;margin-bottom:2px">Scientia Portal</div>
+          <div style="font-size:12px;opacity:0.9;color:rgba(255,255,255,0.9)">Dashboard</div>
+        </div>
+      </div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="sections/profile.html" target="_self">Profile</a></li>
+          <li data-key="students"><a href="sections/students_profile.html" target="_self">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="sections/fees_receipt.html" target="_self">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="sections/fees_structure.html" target="_self">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="sections/fees_balance.html" target="_self">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="sections/fees_history.html" target="_self">Fees History</a></li>
+          <li data-key="marks"><a href="sections/marks.html" target="_self">Marks</a></li>
+          <li data-key="payments"><a href="sections/payments.html" target="_self">Payments</a></li>
+          <li data-key="users"><a href="sections/users.html" target="_self">Users</a></li>
+          <li data-key="settings"><a href="sections/settings.html" target="_self">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content" id="mainContent">
+      <header style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+        <h1 style="margin:0">Dashboard</h1>
+        <div id="welcome"></div>
+      </header>
+      <p>Select a section from the sidebar.</p>
+    </main>
+  </div>
+
+  <script>
+    function initDashboard(){
+      var user = requireAuth('login.html');
+      if(!user) return;
+      document.getElementById('welcome').innerText = 'Welcome, ' + user.username + ' (' + user.role + ')';
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      document.getElementById('logoutLink').addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+    }
+  </script>
+</body>
+</html>

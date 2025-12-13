@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>All Users</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/portal.js"></script>
+    <script src="../js/auth.js"></script>
+  </head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>All Users</h2>
+      <!-- Admin only: show all, Head Admin can remove -->
+      <table border="1">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Register Number</th>
+            <th>Role</th>
+            <th>Actions (Remove by Head Admin only)</th>
+          </tr>
+        </thead>
+        <tbody id="usersTbody">
+          <!-- List all users from backend. Remove button for head admin only -->
+        </tbody>
+      </table>
+    </main>
+  </div>
+
+  <script>
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      // populate users table if admin
+      if(user.role === 'Admin'){
+        var tbody = document.getElementById('usersTbody'); tbody.innerHTML='';
+        var users = getAllUsers();
+        users.forEach(function(u){
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>'+u.username+'</td><td>'+u.regno+'</td><td>'+u.role+'</td><td></td>';
+          var actionsTd = tr.querySelector('td:last-child');
+          if(user.isHead){
+            var del = document.createElement('button'); del.innerText='Remove'; del.onclick=function(){ if(confirm('Remove '+u.username+'?')){ var all=getAllUsers(); var i=all.findIndex(x=>x.regno===u.regno); if(i>-1){ all.splice(i,1); localStorage.setItem('sc_users_v1',JSON.stringify(all)); initSection(); } } };
+            actionsTd.appendChild(del);
+          }
+          tbody.appendChild(tr);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

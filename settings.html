@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Settings - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+</head>
+<body onload="initSettings()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Settings</h2>
+
+      <section class="section">
+    <h3>Change Password</h3>
+    <form id="pwdForm">
+      <label>Old Password:<br><input type="password" id="oldPwd" required></label><br>
+      <label>New Password:<br><input type="password" id="newPwd" required></label><br>
+      <label>Confirm New Password:<br><input type="password" id="confirmPwd" required></label><br>
+      <button type="submit">Change Password</button>
+    </form>
+    <div id="pwdMsg" style="margin-top:8px;color:#b00020"></div>
+  </section>
+
+  <section class="section">
+    <h3>Theme</h3>
+    <p>Choose a theme (applied immediately):</p>
+    <div>
+      <button onclick="applyTheme('theme-light')" style="background:#f3f7fc;border:1px solid #ddd;padding:10px;margin-right:8px;">Light</button>
+      <button onclick="applyTheme('theme-blue')" style="background:#deebff;border:1px solid #c6ddff;padding:10px;margin-right:8px;">Blue</button>
+      <button onclick="applyTheme('theme-gold')" style="background:#f9f6ec;border:1px solid #efe6c9;padding:10px;">Gold</button>
+    </div>
+    <p style="margin-top:10px;color:#666;font-size:13px">Each theme is a combination of colors for backgrounds and accents.</p>
+  </section>
+
+  <script>
+    function initSettings(){
+      requireAuth('../login.html');
+      // reflect current theme selection if any
+      var cur = localStorage.getItem('portalTheme');
+      // no extra UI state needed for now
+      document.getElementById('pwdForm').addEventListener('submit', function(e){
+        e.preventDefault();
+        var oldP = document.getElementById('oldPwd').value;
+        var newP = document.getElementById('newPwd').value;
+        var conf = document.getElementById('confirmPwd').value;
+        var msg = document.getElementById('pwdMsg'); msg.style.color='#b00020';
+        if(newP !== conf){ msg.innerText='New passwords do not match'; return; }
+        var res = changePassword(oldP, newP);
+        if(res.ok){ msg.style.color='green'; msg.innerText='Password changed successfully'; document.getElementById('pwdForm').reset(); }
+        else { msg.innerText = res.msg || 'Failed to change password'; }
+      });
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+    }
+
+    function applyTheme(theme){
+      setTheme(theme);
+      // small feedback
+      var el = document.createElement('div'); el.innerText = 'Theme applied'; el.style.color = '#1b5e8a';
+      setTimeout(function(){ if(el && el.parentNode) el.parentNode.removeChild(el); }, 1200);
+    }
+  </script>
+</body>
+</html>

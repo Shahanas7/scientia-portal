@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fees History - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+    <script src="../js/fees.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Fees History</h2>
+      <!-- Student: show own fee history, admin: all classwise -->
+      <div id="feesHistoryControls" style="margin-bottom:12px"></div>
+      <div id="feesHistoryList">Loading...</div>
+    </main>
+  </div>
+
+  <script>
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      // render history
+      renderFeesHistory(user);
+    }
+
+    function renderFeesHistory(user){
+      var controls = document.getElementById('feesHistoryControls'); var listArea = document.getElementById('feesHistoryList');
+      controls.innerHTML = ''; listArea.innerHTML = '';
+      if(user.role === 'Admin'){
+        // admin: allow class filter
+        var clsSel = document.createElement('select'); getClasses().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.innerText=c; clsSel.appendChild(o); });
+        var btn = document.createElement('button'); btn.innerText = 'Show Receipts'; btn.style.marginLeft='8px'; btn.onclick = function(){ var list = getReceiptsForClass(clsSel.value); renderList(list); };
+        controls.appendChild(document.createTextNode('Class: ')); controls.appendChild(clsSel); controls.appendChild(btn);
+        // show all initially
+        var all = _getReceipts(); renderList(all);
+      } else {
+        // student: show own
+        var list = getReceiptsForStudent(user.regno || user.regNo || user.regNo);
+        renderList(list);
+      }
+
+      function renderList(list){ listArea.innerHTML=''; if(!list || !list.length) { listArea.innerHTML = '<p>No receipts found</p>'; return; }
+        var tbl = document.createElement('table'); tbl.style.width='100%'; tbl.style.borderCollapse='collapse'; tbl.innerHTML = '<thead><tr><th>Receipt ID</th><th>Name</th><th>RegNo</th><th>Class</th><th>Month</th><th>Amount</th><th>Date</th><th>PDF</th></tr></thead>';
+        var tb = document.createElement('tbody'); list.forEach(function(r){ var tr=document.createElement('tr'); tr.innerHTML = '<td>'+ (r.id||'') +'</td><td>'+ (r.name||'') +'</td><td>'+ (r.regno||'') +'</td><td>'+ (r.class||'') +'</td><td>'+ (r.month||'') +'</td><td>'+ (r.amount||'') +'</td><td>'+ (r.date? (new Date(r.date).toLocaleDateString()):'') +'</td>';
+          var pdfBtn = document.createElement('button'); pdfBtn.innerText='Open PDF'; pdfBtn.onclick = function(){ generateReceiptPDF(r); };
+          var td = document.createElement('td'); td.appendChild(pdfBtn); tr.appendChild(td); tb.appendChild(tr); }); tbl.appendChild(tb); listArea.appendChild(tbl); }
+    }
+
+    // Generate a PDF blob from the receipt HTML and open it in a new tab
+    async function generateReceiptPDF(receipt){
+      var tmp = document.createElement('div');
+      try{
+        tmp.style.position='fixed'; tmp.style.left='-9999px'; tmp.style.top='-9999px'; tmp.innerHTML = renderReceiptHTML(receipt); document.body.appendChild(tmp);
+        await new Promise(r=> setTimeout(r, 100)); // allow images to load
+        var canvas = await html2canvas(tmp, { scale: 2, useCORS: true });
+        var imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const { jsPDF } = window.jspdf || window.jspdf || (window.jspdf = window.jspdf || {});
+        var pdf = new window.jspdf.jsPDF('p','pt','a4');
+        var pageWidth = pdf.internal.pageSize.getWidth();
+        var pageHeight = pdf.internal.pageSize.getHeight();
+        var ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+        var w = canvas.width * ratio; var h = canvas.height * ratio;
+        pdf.addImage(imgData, 'JPEG', 20, 20, w-40, h-40);
+        var blob = pdf.output('blob');
+        var url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        document.body.removeChild(tmp);
+      }catch(e){ if(tmp && tmp.parentNode) document.body.removeChild(tmp); alert('Failed to generate PDF: '+ (e && e.message ? e.message : e)); }
+    }
+  </script>
+</body>
+</html>

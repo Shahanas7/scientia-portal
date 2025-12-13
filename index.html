@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Scientia Portal</title>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="brand-header">
+    <div class="logo-circle"><img src="assets/Scientia Logo.png" alt="" style="width:86%;height:86%;border-radius:50%;display:block;"></div>
+    <div class="brand-pill">
+      <div>
+        <div class="title">SCIENTIA</div>
+        <div class="subtitle">THE COMPLETE EDUCATION POINT</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div class="hero-card">
+      <div class="panel">
+        <button class="big-btn" onclick="window.location.href='login.html'">Login</button>
+        <button class="big-btn" onclick="window.location.href='register.html'">Register</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // small enhancement: keyboard focus with Enter -> open login
+    document.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ window.location.href='login.html'; } });
+  </script>
+</body>
+</html>

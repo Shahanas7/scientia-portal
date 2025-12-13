@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Marks - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/marks.js"></script>
+</head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Marks</h2>
+      <!-- Student: Select exam/class, view own marks -->
+      <!-- Teacher: Upload/View Exam/CIA Mark -->
+      <!-- Admin: Create Tables, Upload/View, etc -->
+      <div id="marksActions"></div>
+      <div id="marksContent"></div>
+    </main>
+  </div>
+
+  <script>
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      var actions = document.getElementById('marksActions'); var content = document.getElementById('marksContent'); actions.innerHTML=''; content.innerHTML='';
+      function btn(text, cb){ var b=document.createElement('button'); b.innerText=text; b.onclick=cb; b.style.marginRight='8px'; actions.appendChild(b); }
+      if(user.role === 'Student'){
+        btn('Exam Mark', function(){ renderStudentExam(); });
+        btn('CIA Mark', function(){ renderStudentCia(); });
+      } else if(user.role === 'Teacher'){
+        btn('Upload Exam Mark', function(){ renderTeacherUploadExam(); });
+        btn('View Exam Mark', function(){ renderTeacherViewExam(); });
+        btn('Upload CIA Mark', function(){ renderTeacherUploadCIA(); });
+        btn('View CIA Mark', function(){ renderTeacherViewCIA(); });
+      } else if(user.role === 'Admin'){
+        btn('Create Exam Mark Table', function(){ renderAdminCreateExam(); });
+        btn('Create CIA Mark Table', function(){ renderAdminCreateCIA(); });
+        btn('Upload Exam Mark', function(){ renderTeacherUploadExam(); });
+        btn('Upload CIA Mark', function(){ renderTeacherUploadCIA(); });
+        btn('View Exam Mark', function(){ renderTeacherViewExam(); });
+        btn('View CIA Mark', function(){ renderTeacherViewCIA(); });
+      }
+      // Implement views
+      function renderStudentExam(){ content.innerHTML=''; var cls = document.createElement('select'); cls.style.marginRight='8px'; // class selector
+        var classes = getClasses(); var myClass = user.class || classes[0] || ''; classes.forEach(function(cl){ var o=document.createElement('option'); o.value=cl; o.innerText=cl; if(cl === myClass) o.selected=true; cls.appendChild(o); });
+        var exsel = document.createElement('select'); exsel.style.marginRight='8px'; // exam name selector
+        function populateExams(c){ exsel.innerHTML = ''; getExamNamesForClass(c).forEach(function(n){ var o=document.createElement('option'); o.value=n; o.innerText = n; exsel.appendChild(o); }); }
+        populateExams(myClass);
+        cls.onchange = function(){ populateExams(cls.value); }
+        var go = document.createElement('button'); go.innerText='Show'; go.onclick = function(){ var examName = exsel.value; if(!examName){ alert('Please select an exam'); return; } renderAggregatedExamTable(content, examName, cls.value, user.regno); };
+        content.appendChild(document.createTextNode('Class: ')); content.appendChild(cls); content.appendChild(document.createTextNode(' Exam: ')); content.appendChild(exsel); content.appendChild(go);
+      }
+
+      function renderStudentCia(){ content.innerHTML=''; var classes = getClasses(); var myClass=user.class||classes[0]||''; var cls=document.createElement('select'); classes.forEach(function(cl){ var o=document.createElement('option'); o.value=cl; o.innerText=cl; if(cl===myClass) o.selected=true; cls.appendChild(o); });
+        var tsel=document.createElement('select'); buildCIATableSelect(tsel,myClass); cls.onchange=function(){ buildCIATableSelect(tsel,cls.value); }
+        var go=document.createElement('button'); go.innerText='Show'; go.onclick=function(){ var tid=tsel.value; var tbl=getCIATableById(tid); if(!tbl){ alert('No table'); return; } renderCIATable(content, tbl, 'view'); var rows = content.querySelectorAll('tbody tr'); rows.forEach(function(r){ var reg = r.querySelector('td:nth-child(2)').innerText; if(reg !== user.regno) r.style.display='none'; });
+          var filtered = { id: tbl.id + '_student_' + user.regno, subject: tbl.subject, className: tbl.className, columns: tbl.columns, rows: tbl.rows.filter(r=> r.regno === user.regno) };
+          var btnDiv = document.createElement('div'); btnDiv.style.marginTop='8px'; var exp=document.createElement('button'); exp.className='exporter'; exp.innerText='Export CSV'; exp.onclick=function(){ exportCIACSV(filtered); }; var pr=document.createElement('button'); pr.className='exporter'; pr.innerText='Print'; pr.style.marginLeft='8px'; pr.onclick=function(){ printTableAsPage(filtered,'cia'); }; btnDiv.appendChild(exp); btnDiv.appendChild(pr); content.appendChild(btnDiv);
+        };
+        content.appendChild(document.createTextNode('Class: ')); content.appendChild(cls); content.appendChild(document.createTextNode(' Select: ')); content.appendChild(tsel); content.appendChild(go);
+      }
+
+      // Teacher/Admin upload & view functions
+      function renderTeacherUploadExam(){ content.innerHTML=''; var cls=document.createElement('select'); getClasses().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.innerText=c; cls.appendChild(o); });
+        var exsel=document.createElement('select'); exsel.style.marginLeft='8px'; function populateExams(c){ exsel.innerHTML=''; getExamNamesForClass(c).forEach(function(en){ var o=document.createElement('option'); o.value=en; o.innerText=en; exsel.appendChild(o); }); } populateExams(cls.value); cls.onchange=function(){ populateExams(cls.value); };
+        var go=document.createElement('button'); go.innerText='Load'; go.style.marginLeft='8px'; go.onclick=function(){ var examName = exsel.value; var className = cls.value; if(!examName){ alert('Select an exam'); return; } var tables = getExamTablesForExamAndClass(examName, className); if(!tables || !tables.length){ alert('No exam tables for this exam/class'); return; } renderExamUploadCombined(content, examName, className, tables, 'edit'); };
+        content.appendChild(document.createTextNode('Exam: ')); content.appendChild(exsel); content.appendChild(document.createTextNode('  Class: ')); content.appendChild(cls); content.appendChild(go);
+      }
+
+      function renderTeacherViewExam(){
+        content.innerHTML = '';
+        var cls = document.createElement('select'); getClasses().forEach(function(c){ var o = document.createElement('option'); o.value = c; o.innerText = c; cls.appendChild(o); });
+        var exsel = document.createElement('select'); exsel.style.marginLeft = '8px';
+        function populateExams(c){ exsel.innerHTML = ''; getExamNamesForClass(c).forEach(function(en){ var o = document.createElement('option'); o.value = en; o.innerText = en; exsel.appendChild(o); }); }
+        populateExams(cls.value);
+        cls.onchange = function(){ populateExams(cls.value); };
+
+        var loadBtn = document.createElement('button'); loadBtn.innerText = 'Load'; loadBtn.style.marginLeft = '8px';
+        loadBtn.onclick = function(){
+          var examName = exsel.value; var className = cls.value;
+          if(!examName){ alert('Select an exam'); return; }
+          var tables = getExamTablesForExamAndClass(examName, className);
+          if(!tables || !tables.length){ alert('No exam tables for this exam/class'); return; }
+          // show subject selector to pick which subject table to view
+          var subjectSel = document.createElement('select'); subjectSel.style.marginLeft = '8px'; subjectSel.id = 'subjectSel'; subjectSel.innerHTML = '';
+          tables.forEach(function(t){ var o = document.createElement('option'); o.value = t.id; o.innerText = t.subject; subjectSel.appendChild(o); });
+          var viewBtn = document.createElement('button'); viewBtn.innerText = 'View Subject'; viewBtn.style.marginLeft = '8px';
+          viewBtn.onclick = function(){ var tbl = getExamTableById(subjectSel.value); if(!tbl){ alert('No table selected'); return; } renderExamTable(content, tbl, 'view'); };
+          // append subject selector and view button after the controls
+          content.appendChild(document.createElement('br'));
+          content.appendChild(document.createTextNode(' Subjects: ')); content.appendChild(subjectSel); content.appendChild(viewBtn);
+        };
+
+        content.appendChild(document.createTextNode('Exam: ')); content.appendChild(exsel);
+        content.appendChild(document.createTextNode('  Class: ')); content.appendChild(cls);
+        content.appendChild(loadBtn);
+      }
+
+      function renderTeacherUploadCIA(){ content.innerHTML=''; var cls=document.createElement('select'); getClasses().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.innerText=c; cls.appendChild(o); });
+        var tsel=document.createElement('select'); tsel.style.marginLeft='8px'; function populateCIA(c){ tsel.innerHTML=''; getCIATablesForClass(c).forEach(function(t){ var o=document.createElement('option'); o.value=t.id; o.innerText=t.subject; tsel.appendChild(o); }); } populateCIA(cls.value); cls.onchange=function(){ populateCIA(cls.value); };
+        var go=document.createElement('button'); go.innerText='Load'; go.style.marginLeft='8px'; go.onclick=function(){ var tbl=getCIATableById(tsel.value); if(!tbl){ alert('No table'); return; } renderCIATable(content, tbl, 'edit'); };
+        content.appendChild(document.createTextNode('Class: ')); content.appendChild(cls); content.appendChild(document.createTextNode('  Subject: ')); content.appendChild(tsel); content.appendChild(go);
+      }
+
+      function renderTeacherViewCIA(){ content.innerHTML=''; var cls=document.createElement('select'); getClasses().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.innerText=c; cls.appendChild(o); });
+        var tsel=document.createElement('select'); cls.onchange = function(){ buildCIATableSelect(tsel, cls.value); }
+        var go=document.createElement('button'); go.innerText='View'; go.onclick=function(){ var tbl=getCIATableById(tsel.value); if(!tbl){ alert('No table'); return; } renderCIATable(content, tbl, 'view'); };
+        content.appendChild(document.createTextNode('Class: ')); content.appendChild(cls); content.appendChild(document.createTextNode(' Select: ')); content.appendChild(tsel); content.appendChild(go);
+      }
+
+      // Admin: create exam table (support multiple columns)
+      function renderAdminCreateExam(){ content.innerHTML='';
+        var root = document.createElement('div');
+        var exInput = document.createElement('input'); exInput.placeholder = 'Exam Name';
+        var cls = document.createElement('select'); getClasses().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.innerText=c; cls.appendChild(o); });
+        var colCount = document.createElement('input'); colCount.placeholder='No. of Columns (excluding Name & RegNo)'; colCount.type='number'; colCount.min=1; colCount.style.marginLeft='8px';
+        var buildCols = document.createElement('button'); buildCols.innerText = 'Define Columns';
+        var colsContainer = document.createElement('div'); colsContainer.style.marginTop='8px';
+        buildCols.onclick = function(){ colsContainer.innerHTML=''; var n = Number(colCount.value||0); if(n < 1) return alert('Enter at least 1');
+          // create per-column inputs: name, out-of, pass
+          for(var i=0;i<n;i++){ var nameInp = document.createElement('input'); nameInp.placeholder = 'Column '+(i+1)+' name'; nameInp.className = 'col-name'; nameInp.style.marginRight='8px'; var maxInp = document.createElement('input'); maxInp.placeholder = 'Out of'; maxInp.type='number'; maxInp.className = 'col-max'; maxInp.style.marginRight='8px'; var passInp = document.createElement('input'); passInp.placeholder = 'Pass'; passInp.type='number'; passInp.className = 'col-pass'; passInp.style.marginRight='12px'; colsContainer.appendChild(nameInp); colsContainer.appendChild(maxInp); colsContainer.appendChild(passInp); }
+          var createBtn = document.createElement('button'); createBtn.innerText = 'Create Exam Tables'; createBtn.style.marginLeft='8px'; createBtn.onclick = function(){ var nameInputs = colsContainer.querySelectorAll('input.col-name'); var maxInputs = colsContainer.querySelectorAll('input.col-max'); var passInputs = colsContainer.querySelectorAll('input.col-pass'); var names = Array.from(nameInputs).map(x=> x.value.trim()); var maxs = Array.from(maxInputs).map(x=> x.value.trim()); var passs = Array.from(passInputs).map(x=> x.value.trim()); if(!exInput.value) return alert('Provide exam name'); if(names.length !== n || maxs.length !== n || passs.length !== n) return alert('Column inputs mismatch'); // defensive
+              // ensure all required fields filled
+              for(var k=0;k<n;k++){ if(!names[k]) return alert('Please fill all column names'); if(!maxs[k]) return alert('Please fill Out of marks for each column'); if(!passs[k]) return alert('Please fill Pass marks for each column'); }
+              var created = [];
+              for(var j=0;j<names.length;j++){ var subj = names[j]; var maxVal = Number(maxs[j]||100); var passVal = Number(passs[j]||0); var t = createExamTable(exInput.value, cls.value, subj, maxVal, passVal); if(t) created.push(t); }
+              if(created.length){ alert('Created '+created.length+' subject tables for exam '+exInput.value); renderExamTable(content, created[0], 'view'); }
+        };
+          colsContainer.appendChild(createBtn);
+        };
+        content.appendChild(document.createTextNode('Exam: ')); content.appendChild(exInput); content.appendChild(document.createTextNode(' Class: ')); content.appendChild(cls); content.appendChild(document.createTextNode(' Columns: ')); content.appendChild(colCount); content.appendChild(buildCols); content.appendChild(colsContainer);
+      }
+
+      // Admin: create CIA table
+      function renderAdminCreateCIA(){ content.innerHTML=''; var root=document.createElement('div'); var subj=document.createElement('input'); subj.placeholder='Subject'; var cls=document.createElement('select'); getClasses().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.innerText=c; cls.appendChild(o); });
+        var colCount = document.createElement('input'); colCount.placeholder='No. of Columns'; colCount.type='number'; var createCols = document.createElement('button'); createCols.innerText='Create Columns'; createCols.onclick=function(){ var n = Number(colCount.value||0); if(n<1) return alert('Enter at least 1'); var colsDiv = document.createElement('div'); var cols = []; for(var i=0;i<n;i++){ var nameInp=document.createElement('input'); nameInp.placeholder='Col '+(i+1)+' name'; var maxInp=document.createElement('input'); maxInp.placeholder='Max Marks'; maxInp.type='number'; colsDiv.appendChild(nameInp); colsDiv.appendChild(maxInp); cols.push({name:nameInp, max:maxInp}); colsDiv.appendChild(document.createElement('br')); }
+            var create = document.createElement('button'); create.innerText='Create CIA Table'; create.onclick=function(){ var finalCols = cols.map(function(c){ return { name: c.name.value || 'CIA', max: Number(c.max.value || 0) }; }); var t = createCIATable(subj.value, cls.value, finalCols); alert('CIA Table created'); renderCIATable(content, t, 'view'); };
+            colsDiv.appendChild(create); content.appendChild(colsDiv);
+        };
+        content.appendChild(document.createTextNode('Subject: ')); content.appendChild(subj); content.appendChild(document.createTextNode(' Class: ')); content.appendChild(cls); content.appendChild(colCount); content.appendChild(createCols);
+      }
+    }
+  </script>
+</body>
+</html>

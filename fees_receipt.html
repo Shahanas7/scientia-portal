@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fees Receipt - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/fees.js"></script>
+</head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Fees Receipt</h2>
+      <!-- Students see their own; admins: upload/view classwise -->
+      <div id="adminActions">
+        <button onclick="document.getElementById('uploadForm').style.display='block'">Upload Fees Receipt</button>
+        <label>Class: <select id="adminClassFilter"><option value="">All</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+        <button id="viewReceiptsBtn">View Fees Receipts (Classwise)</button>
+        <button id="exportAllReceipts">Export All Receipts CSV</button>
+        <button id="printAllReceipts">Print All Receipts</button>
+        <div id="uploadForm" style="display:none;">
+          <form id="receiptForm">
+            <label>Student Name:<input id="receiptName" type="text"></label><br>
+            <label>Register Number:<input id="receiptRegno" type="text"></label><br>
+            <label>Class:
+              <select id="receiptClass">
+                <option value="">-- Select class --</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
+            </label><br>
+            <label>Date:<input id="receiptDate" type="date"></label><br>
+            <label>Month:
+              <select id="receiptMonth">
+                <option value="">-- Select month --</option>
+                <option value="January">January</option>
+                <option value="February">February</option>
+                <option value="March">March</option>
+                <option value="April">April</option>
+                <option value="May">May</option>
+                <option value="June">June</option>
+                <option value="July">July</option>
+                <option value="August">August</option>
+                <option value="September">September</option>
+                <option value="October">October</option>
+                <option value="November">November</option>
+                <option value="December">December</option>
+              </select>
+            </label><br>
+            <label>Amount Paid:<input id="receiptAmount" type="number"></label><br>
+            <label>Balance Amount:<input id="receiptBalance" type="number"></label><br>
+            <label>Payment Mode:<input id="receiptMode" type="text"></label><br>
+            <label>Receipt ID:<input id="receiptId" type="text"></label><br>
+            <button type="submit">Upload</button>
+          </form>
+        </div>
+      </div>
+      <div id="studentActions">
+        <!-- For student: show only own receipts, with download link -->
+        <div id="myReceipts"></div>
+        <button id="exportMyReceipts">Export My Receipts CSV</button>
+        <button id="printMyReceipts">Print My Receipts</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      // Only Admin can see uploads
+      var adminActions = document.getElementById('adminActions'); var studentActions = document.getElementById('studentActions');
+      if(user.role !== 'Admin'){
+        if(adminActions) adminActions.style.display = 'none';
+        if(studentActions) studentActions.style.display = 'block';
+      } else {
+        if(adminActions) adminActions.style.display = 'block';
+        if(studentActions) studentActions.style.display = 'none';
+      }
+      // wire admin upload form
+      var form = document.getElementById('receiptForm'); if(form){ form.addEventListener('submit', function(e){ e.preventDefault(); var payload = { name: document.getElementById('receiptName').value, regno: document.getElementById('receiptRegno').value, class: document.getElementById('receiptClass').value, date: document.getElementById('receiptDate').value, month: document.getElementById('receiptMonth').value, amount: document.getElementById('receiptAmount').value, balance: document.getElementById('receiptBalance').value, mode: document.getElementById('receiptMode').value, receiptId: document.getElementById('receiptId').value }; var res = addReceipt({ name: payload.name, regno: payload.regno, class: payload.class, date: payload.date, month: payload.month, amount: payload.amount, balance: payload.balance, mode: payload.mode, receiptId: payload.receiptId }); if(res && res.ok){ alert('Uploaded'); form.reset(); } }); }
+      // admin: view receipts by class
+        var viewBtn = document.getElementById('viewReceiptsBtn'); if(viewBtn){ viewBtn.addEventListener('click', function(){ var clsSel = document.getElementById('adminClassFilter'); var cls = clsSel? clsSel.value : ''; var list = cls ? getReceiptsForClass(cls) : _getReceipts(); var area = document.getElementById('adminReceiptsList'); if(!area){ area = document.createElement('div'); area.id='adminReceiptsList'; adminActions.appendChild(area); } var rows = list.map(r=>'<tr><td>'+r.id+'</td><td>'+r.name+'</td><td>'+r.regno+'</td><td>'+r.class+'</td><td>'+r.date+'</td><td>'+r.amount+'</td><td>'+r.balance+'</td><td>'+r.mode+'</td><td><button class="viewReceiptBtn" data-id="'+r.id+'">View</button> <button class="printReceiptBtn" data-id="'+r.id+'">Print</button></td></tr>').join(''); area.innerHTML = '<h3>Receipts</h3>' + (list.length? '<table border="1"><tr><th>ID</th><th>Name</th><th>RegNo</th><th>Class</th><th>Date</th><th>Amount</th><th>Balance</th><th>Mode</th><th>Actions</th></tr>' + rows + '</table>' : '<p>No receipts</p>');
+          // wire buttons
+          Array.from(area.querySelectorAll('.viewReceiptBtn')).forEach(function(btn){ btn.addEventListener('click', function(){ openReceiptPopupById(btn.getAttribute('data-id')); }); });
+          Array.from(area.querySelectorAll('.printReceiptBtn')).forEach(function(btn){ btn.addEventListener('click', function(){ printReceiptById(btn.getAttribute('data-id')); }); });
+        }); }
+      // export and print admin all
+      var exportAll = document.getElementById('exportAllReceipts'); if(exportAll){ exportAll.addEventListener('click', function(){ var list=_getReceipts(); exportReceiptsCSV(list,'all_receipts.csv'); }); }
+      var printAll = document.getElementById('printAllReceipts'); if(printAll){ printAll.addEventListener('click', function(){ var list=_getReceipts(); printReceiptsAsCards(list); }); }
+      // student: show own receipts and export/print
+      var myExp = document.getElementById('exportMyReceipts');
+      var myPrint = document.getElementById('printMyReceipts');
+      var myArea = document.getElementById('myReceipts');
+      if(user){
+        var own = getReceiptsForStudent(user.regno);
+        if(myArea){
+          var rows = own.map(function(r){ return '<tr><td>'+r.id+'</td><td>'+r.name+'</td><td>'+r.regno+'</td><td>'+r.class+'</td><td>'+r.date+'</td><td>'+r.amount+'</td><td>'+r.balance+'</td><td>'+r.mode+'</td><td><button class="viewReceiptBtn" data-id="'+r.id+'">View</button> <button class="printReceiptBtn" data-id="'+r.id+'">Print</button></td></tr>'; }).join('');
+          myArea.innerHTML = (own.length? '<table border="1"><tr><th>ID</th><th>Name</th><th>RegNo</th><th>Class</th><th>Date</th><th>Amount</th><th>Balance</th><th>Mode</th><th>Actions</th></tr>' + rows + '</table>' : '<p>No receipts</p>');
+          Array.from(myArea.querySelectorAll('.viewReceiptBtn')).forEach(function(btn){ btn.addEventListener('click', function(){ openReceiptPopupById(btn.getAttribute('data-id')); }); });
+          Array.from(myArea.querySelectorAll('.printReceiptBtn')).forEach(function(btn){ btn.addEventListener('click', function(){ printReceiptById(btn.getAttribute('data-id')); }); });
+        }
+        if(myExp) myExp.addEventListener('click', function(){ var own = getReceiptsForStudent(user.regno); exportReceiptsCSV(own, 'my_receipts.csv'); });
+        if(myPrint) myPrint.addEventListener('click', function(){ var own = getReceiptsForStudent(user.regno); printReceiptsAsCards(own); });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Payments - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/payments.js"></script>
+</head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Payments</h2>
+
+      <div id="paymentsAdmin" style="display:none;">
+        <div class="panel">
+          <h3>Upload Payment</h3>
+          <form id="paymentUploadForm">
+            <div class="form-row"><label>Faculty Name</label><input id="p_name" required /></div>
+            <div class="form-row"><label>Register Number</label><input id="p_regno" required /></div>
+            <div class="form-row"><label>Month</label><input id="p_month" placeholder="e.g. 2025-11" required /></div>
+            <div class="form-row"><label>Hours</label><input id="p_hours" type="number" min="0" required /></div>
+            <div class="form-row"><label>Amount Paid</label><input id="p_amount" type="number" min="0" required /></div>
+            <div class="form-row"><label>Date</label><input id="p_date" type="date" required /></div>
+            <div class="form-row"><label>Payment Mode</label><select id="p_mode"><option>Cash</option><option>Cheque</option><option>Online</option></select></div>
+            <div class="form-row"><button id="btnUploadPayment" type="submit">Upload Payment</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>View All Payments</h3>
+          <div style="margin-bottom:8px;"><button id="btnExportAllPayments">Export CSV</button> <button id="btnPrintAllPayments">Print</button></div>
+          <div id="paymentsAdminTable"></div>
+        </div>
+      </div>
+
+      <div id="paymentsTeacher" style="display:none;">
+        <div class="panel">
+          <h3>My Payments</h3>
+          <div style="margin-bottom:8px;"><button id="btnExportMyPayments">Export CSV</button> <button id="btnPrintMyPayments">Print</button></div>
+          <div id="paymentsTeacherTable"></div>
+        </div>
+      </div>
+
+      <div id="paymentsGuest" style="display:none;">
+        <p>Please login to view payment details.</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function buildPaymentsTableHTML(list, opts){ opts = opts || {}; var showActions = opts.showActions || false; if(!list || !list.length) return '<div class="empty">No payments found</div>';
+      var html = '<table class="tbl"><thead><tr><th>ID</th><th>Name</th><th>RegNo</th><th>Month</th><th>Hours</th><th>Amount</th><th>Date</th><th>Mode</th>' + (showActions ? '<th>Actions</th>':'') + '</tr></thead><tbody>';
+      list.forEach(function(p){ html += '<tr><td>'+p.id+'</td><td>'+p.name+'</td><td>'+p.regno+'</td><td>'+p.month+'</td><td>'+p.hours+'</td><td>'+p.amount+'</td><td>'+p.date+'</td><td>'+p.mode+'</td>' + (showActions ? '<td><button class="btnViewPayment" data-id="'+p.id+'">View</button> <button class="btnPrintPayment" data-id="'+p.id+'">Print</button></td>' : '') + '</tr>'; });
+      html += '</tbody></table>'; return html;
+    }
+
+    function refreshAdminPayments(){ var list = getAllPayments(); document.getElementById('paymentsAdminTable').innerHTML = buildPaymentsTableHTML(list, {showActions:true}); attachAdminTableHandlers(); }
+    function refreshTeacherPayments(regno){ var list = getPaymentsForFaculty(regno); document.getElementById('paymentsTeacherTable').innerHTML = buildPaymentsTableHTML(list, {showActions:true}); attachTeacherTableHandlers(); }
+
+    function attachAdminTableHandlers(){ var els = document.querySelectorAll('#paymentsAdminTable .btnViewPayment'); els.forEach(function(b){ b.addEventListener('click', function(){ var id = this.getAttribute('data-id'); openPaymentWindowById(id); }); });
+      var els2 = document.querySelectorAll('#paymentsAdminTable .btnPrintPayment'); els2.forEach(function(b){ b.addEventListener('click', function(){ var id = this.getAttribute('data-id'); printPaymentById(id); }); }); }
+
+    function attachTeacherTableHandlers(){ var els = document.querySelectorAll('#paymentsTeacherTable .btnViewPayment'); els.forEach(function(b){ b.addEventListener('click', function(){ var id = this.getAttribute('data-id'); openPaymentWindowById(id); }); });
+      var els2 = document.querySelectorAll('#paymentsTeacherTable .btnPrintPayment'); els2.forEach(function(b){ b.addEventListener('click', function(){ var id = this.getAttribute('data-id'); printPaymentById(id); }); }); }
+
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+
+      // role-based visibility
+      if(user.role === 'Admin'){
+        document.getElementById('paymentsAdmin').style.display = 'block';
+        document.getElementById('paymentsTeacher').style.display = 'none';
+        document.getElementById('paymentsGuest').style.display = 'none';
+        refreshAdminPayments();
+
+        // upload handler
+        var form = document.getElementById('paymentUploadForm'); form.addEventListener('submit', function(e){ e.preventDefault(); var p = {name: document.getElementById('p_name').value || '', regno: document.getElementById('p_regno').value || '', month: document.getElementById('p_month').value || '', hours: document.getElementById('p_hours').value || 0, amount: document.getElementById('p_amount').value || 0, date: document.getElementById('p_date').value || new Date().toISOString(), mode: document.getElementById('p_mode').value || 'Cash'}; var r = addPayment(p); if(r && r.ok){ alert('Payment uploaded'); form.reset(); refreshAdminPayments(); } });
+
+        // export/print all
+        var expBtn = document.getElementById('btnExportAllPayments'); if(expBtn) expBtn.addEventListener('click', function(){ var all = getAllPayments(); exportPaymentsCSV(all, 'payments_all.csv'); });
+        var prBtn = document.getElementById('btnPrintAllPayments'); if(prBtn) prBtn.addEventListener('click', function(){ var all = getAllPayments(); printPayments(all); });
+      }
+      else if(user.role === 'Teacher'){
+        document.getElementById('paymentsAdmin').style.display = 'none';
+        document.getElementById('paymentsTeacher').style.display = 'block';
+        document.getElementById('paymentsGuest').style.display = 'none';
+        refreshTeacherPayments(user.regno);
+        var expBtn = document.getElementById('btnExportMyPayments'); if(expBtn) expBtn.addEventListener('click', function(){ var my = getPaymentsForFaculty(user.regno); exportPaymentsCSV(my, 'payments_'+ (user.regno||'me') +'.csv'); });
+        var prBtn = document.getElementById('btnPrintMyPayments'); if(prBtn) prBtn.addEventListener('click', function(){ var my = getPaymentsForFaculty(user.regno); printPayments(my); });
+      }
+      else {
+        document.getElementById('paymentsAdmin').style.display = 'none';
+        document.getElementById('paymentsTeacher').style.display = 'none';
+        document.getElementById('paymentsGuest').style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

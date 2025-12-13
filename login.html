@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login - Scientia Portal</title>
+</head>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/portal.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+</head>
+<body onload="showClassInput()">
+  <h2>Login</h2>
+  <form id="loginForm">
+    <div class="label">Role:</div>
+    <div class="role-toggle" id="roleToggle">
+      <input type="hidden" id="role" name="role" value="Student">
+      <div class="pill active" data-role="Student"><div class="knob"></div>Student</div>
+      <div class="pill" data-role="Teacher"><div class="knob"></div>Teacher</div>
+      <div class="pill" data-role="Admin"><div class="knob"></div>Admin</div>
+    </div>
+    <label>Username: <input type="text" id="username" name="username" required></label><br>
+    <label>Register Number: <input type="text" id="regno" name="regno" required></label><br>
+    <div id="classDiv" style="display:none;">
+      <label>Class: <input type="text" id="class" name="class"></label><br>
+    </div>
+    <label>Password: <input type="password" id="password" name="password" required></label><br>
+    <button type="submit">Login</button>
+  </form>
+
+  <script>
+    // role pill toggle wiring
+    (function(){
+      var container = document.getElementById('roleToggle');
+      if(container){
+        container.addEventListener('click', function(e){
+          var pill = e.target.closest('.pill'); if(!pill) return;
+          var role = pill.getAttribute('data-role');
+          document.getElementById('role').value = role;
+          // set active
+          Array.from(container.querySelectorAll('.pill')).forEach(function(p){ p.classList.toggle('active', p===pill); });
+          try{ showClassInput(); }catch(e){}
+        });
+      }
+    })();
+
+    document.getElementById('loginForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      var role = document.getElementById('role').value;
+      var username = document.getElementById('username').value.trim();
+      var regno = document.getElementById('regno').value.trim();
+      var klass = document.getElementById('class') ? document.getElementById('class').value.trim() : '';
+      var password = document.getElementById('password').value;
+      loginUser({role: role, username: username, regno: regno, class: klass, password: password});
+    });
+  </script>
+</body>
+</html>

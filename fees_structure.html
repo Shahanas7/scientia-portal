@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fees Structure - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/fees.js"></script>
+</head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Fees Structure</h2>
+      <!-- Student: show own only | Admin: upload/view -->
+      <div id="adminActions">
+        <button onclick="document.getElementById('uploadForm').style.display='block'">Upload Fees Structure</button>
+        <button>View Fees Structure (Classwise)</button>
+        <div id="uploadForm" style="display:none;">
+          <form id="structureForm">
+            <label>Title:<input id="fsTitle" type="text" value="Scientia The Complete education Point"></label><br>
+            <label>Student Name:<input id="fsName" type="text"></label><br>
+            <label>Register Number:<input id="fsRegno" type="text"></label><br>
+            <label>Class:<select id="fsClass"><option value="">--</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><br>
+            <label>Academic Year:<input id="fsYear" type="text"></label><br>
+            <label>Months:</label><br>
+            <div id="fsMonth" style="display:flex;flex-wrap:wrap;gap:8px;max-width:520px">
+              <label><input type="checkbox" value="January"> January</label>
+              <label><input type="checkbox" value="February"> February</label>
+              <label><input type="checkbox" value="March"> March</label>
+              <label><input type="checkbox" value="April"> April</label>
+              <label><input type="checkbox" value="May"> May</label>
+              <label><input type="checkbox" value="June"> June</label>
+              <label><input type="checkbox" value="July"> July</label>
+              <label><input type="checkbox" value="August"> August</label>
+              <label><input type="checkbox" value="September"> September</label>
+              <label><input type="checkbox" value="October"> October</label>
+              <label><input type="checkbox" value="November"> November</label>
+              <label><input type="checkbox" value="December"> December</label>
+            </div>
+            <br>
+            <label>Each Month Fees:<input id="fsMonthFee" type="number"></label><br>
+            <label>Due Date:<input id="fsDue" type="date"></label><br>
+            <button type="submit">Upload</button>
+          </form>
+        </div>
+        <div id="structureList"></div>
+      </div>
+      <div id="studentActions">
+        <div id="studentStructure"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      var adminActions = document.getElementById('adminActions'); var studentActions = document.getElementById('studentActions');
+      if(user.role !== 'Admin'){
+        if(adminActions) adminActions.style.display = 'none';
+        if(studentActions) studentActions.style.display = 'block';
+      } else {
+        if(adminActions) adminActions.style.display = 'block';
+        if(studentActions) studentActions.style.display = 'none';
+      }
+      // If admin, render current list immediately
+      function updateStudentArea(){ var studentArea = document.getElementById('studentStructure'); if(studentArea && user){ var own = getAllFeesStructures().filter(f=> f.regno === user.regno); studentArea.innerHTML = '<h3>My Fees Structure</h3>' + renderFeesStructureTable(own); } }
+      if(user.role === 'Admin'){ renderStructureList(); }
+      // Listen for storage changes (other windows) and update views
+      window.addEventListener('storage', function(e){ if(!e) return; if(e.key === 'sc_fees_structure_v1' || e.key === 'sc_fees_receipts_v1'){ try{ if(user.role === 'Admin') renderStructureList(); updateStudentArea(); }catch(err){} } });
+      // wire upload form
+      var sForm = document.getElementById('structureForm'); if(sForm){ sForm.addEventListener('submit', function(e){ e.preventDefault(); var container = document.getElementById('fsMonth'); var months = [];
+        if(container){ Array.from(container.querySelectorAll('input[type=checkbox]:checked')).forEach(function(cb){ months.push(cb.value); }); }
+        if(!months.length){ return alert('Please select at least one month'); }
+        var payload = { title: document.getElementById('fsTitle').value, name: document.getElementById('fsName').value, regno: document.getElementById('fsRegno').value, class: document.getElementById('fsClass').value, academicYear: document.getElementById('fsYear').value, months: months, monthFee: document.getElementById('fsMonthFee').value, dueDate: document.getElementById('fsDue').value };
+        var res = addFeesStructure(payload); if(res && res.ok){ alert('Uploaded'); sForm.reset(); renderStructureList(); updateStudentArea(); } }); }
+      function renderStructureList(cls){ var area = document.getElementById('structureList'); if(!area) return; var list = cls ? getFeesStructuresForClass(cls) : getAllFeesStructures(); area.innerHTML = '<h3>Fees Structure</h3>' + renderFeesStructureTable(list);
+        // attach delete handlers
+        Array.from(area.querySelectorAll('.deleteStructureBtn')).forEach(function(btn){ btn.addEventListener('click', function(){ var id = btn.getAttribute('data-id'); if(!id) return; if(!confirm('Delete this fees structure? This cannot be undone.')) return; var res = deleteFeesStructure(id); if(res && res.ok){ alert('Deleted'); renderStructureList(cls); updateStudentArea(); } else { alert('Delete failed: '+ (res.msg||'unknown')); } }); });
+      }
+      // view button (second button in adminActions)
+      var viewBtn = adminActions ? adminActions.querySelector('button:nth-child(2)') : null; if(viewBtn){ viewBtn.addEventListener('click', function(){ var clsSel = document.getElementById('fsClass'); var cls = clsSel? clsSel.value : ''; renderStructureList(cls); }); }
+      // student view: show own by regno
+      var studentArea = document.getElementById('studentStructure'); if(studentArea && user){ var own = getAllFeesStructures().filter(f=> f.regno === user.regno); studentArea.innerHTML = '<h3>My Fees Structure</h3>' + renderFeesStructureTable(own); }
+    }
+  </script>
+</body>
+</html>

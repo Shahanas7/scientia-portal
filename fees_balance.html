@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fees Balance - Scientia Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/portal.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/fees.js"></script>
+</head>
+<body onload="initSection()">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand"><div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">S</div>
+        <div style="font-weight:700;margin-left:8px">Scientia</div></div>
+      <nav>
+        <ul>
+          <li data-key="profile"><a href="profile.html">Profile</a></li>
+          <li data-key="students"><a href="students_profile.html">Students Profile</a></li>
+          <li data-key="fees_receipt"><a href="fees_receipt.html">Fees Receipt</a></li>
+          <li data-key="fees_structure"><a href="fees_structure.html">Fees Structure</a></li>
+          <li data-key="fees_balance"><a href="fees_balance.html">Fees Balance</a></li>
+          <li data-key="fees_history"><a href="fees_history.html">Fees History</a></li>
+          <li data-key="marks"><a href="marks.html">Marks</a></li>
+          <li data-key="payments"><a href="payments.html">Payments</a></li>
+          <li data-key="users"><a href="users.html">Users</a></li>
+          <li data-key="settings"><a href="settings.html">Settings</a></li>
+          <li data-key="logout"><a href="#" id="logoutLink">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <h2>Fees Balance</h2>
+      <!-- Student: show own only | Admin: upload/view -->
+      <div id="adminActions">
+        <button onclick="document.getElementById('uploadForm').style.display='block'">Upload Fees Balance</button>
+        <button>View Fees Balance (Classwise)</button>
+        <div id="uploadForm" style="display:none;">
+          <form id="balanceForm">
+            <label>Student Name:<input id="fbName" type="text"></label><br>
+            <label>Register Number:<input id="fbRegno" type="text"></label><br>
+            <label>Class:<select id="fbClass"><option value="">--</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><br>
+            <label>Total Tuition Fees:<input id="fbTotal" type="number"></label><br>
+            <label>Amount Paid:<input id="fbPaid" type="number"></label><br>
+            <label>Balance Amount:<input id="fbBalanceAmt" type="number"></label><br>
+            <button type="submit">Upload</button>
+          </form>
+        </div>
+        <div id="balanceList"></div>
+      </div>
+      <div id="studentActions">
+        <div id="studentBalance"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function initSection(){
+      var user = requireAuth('../login.html'); if(!user) return;
+      var logout = document.getElementById('logoutLink'); if(logout) logout.addEventListener('click', function(e){ e.preventDefault(); logoutUser(); });
+      setRoleBasedMenu(user.role === 'Admin' && user.isHead ? 'Head Admin' : user.role);
+      var adminActions = document.getElementById('adminActions'); var studentActions = document.getElementById('studentActions');
+      if(user.role !== 'Admin'){
+        if(adminActions) adminActions.style.display = 'none';
+        if(studentActions) studentActions.style.display = 'block';
+      } else {
+        if(adminActions) adminActions.style.display = 'block';
+        if(studentActions) studentActions.style.display = 'none';
+      }
+      // wire balance upload
+      var bForm = document.getElementById('balanceForm'); if(bForm){ bForm.addEventListener('submit', function(e){ e.preventDefault(); var payload = { name: document.getElementById('fbName').value, regno: document.getElementById('fbRegno').value, class: document.getElementById('fbClass').value, totalTuition: document.getElementById('fbTotal').value, amountPaid: document.getElementById('fbPaid').value, balance: document.getElementById('fbBalanceAmt').value }; var res = addFeesBalance(payload); if(res && res.ok){ alert('Uploaded'); bForm.reset(); renderBalanceList(); } }); }
+      function renderBalanceList(cls){ var area = document.getElementById('balanceList'); if(!area) return; var list = cls ? getFeesBalancesForClass(cls) : getAllFeesBalances(); area.innerHTML = '<h3>Fees Balance</h3>' + renderFeesBalanceTable(list); }
+      var viewBtn = adminActions ? adminActions.querySelector('button:nth-child(2)') : null; if(viewBtn){ viewBtn.addEventListener('click', function(){ var clsSel = document.getElementById('fbClass'); var cls = clsSel? clsSel.value : ''; renderBalanceList(cls); }); }
+      var studentArea = document.getElementById('studentBalance'); if(studentArea && user){ var own = getAllFeesBalances().filter(f=> f.regno === user.regno); studentArea.innerHTML = '<h3>My Fees Balance</h3>' + renderFeesBalanceTable(own); }
+    }
+  </script>
+</body>
+</html>
